@@ -24,10 +24,12 @@ export const teacher = {
     issuedCertificatesTitle: "الشهادات التي أصدرتها",
     noIssuedCertificates: "لم تُصدر أي شهادات بعد — يمكنك إصدار شهادة لأي طالب من قائمة طلابك.",
     certificateIssuedOn: "صدرت في",
+    activeSessionBannerTitle: "طالب بانتظارك الآن",
+    activeSessionBannerAction: "ادخل الحصة",
     downloadPdf: "تنزيل PDF",
 
     availabilityPageTitle: "أوقات تواجدي",
-    availabilityPageSubtitle: "حدّد الأوقات الأسبوعية التي يمكن للطلاب حجز حصص معك خلالها.",
+    availabilityPageSubtitle: "حدّد الأوقات الأسبوعية التي يقدر الطلاب يدخلوا عليك مباشرة خلالها.",
 
     addNewSlotTitle: "إضافة وقت تواجد جديد",
     dayLabel: "اليوم",
@@ -74,10 +76,12 @@ export const teacher = {
     issuedCertificatesTitle: "Certificates You've Issued",
     noIssuedCertificates: "You haven't issued any certificates yet — you can issue one to any student from your students list.",
     certificateIssuedOn: "Issued on",
+    activeSessionBannerTitle: "A student is waiting for you now",
+    activeSessionBannerAction: "Enter Session",
     downloadPdf: "Download PDF",
 
     availabilityPageTitle: "My Availability",
-    availabilityPageSubtitle: "Set the weekly time windows students can book sessions with you in.",
+    availabilityPageSubtitle: "Set the weekly time windows students can drop in on you directly.",
 
     addNewSlotTitle: "Add a New Availability Window",
     dayLabel: "Day",

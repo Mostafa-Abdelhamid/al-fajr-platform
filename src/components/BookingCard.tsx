@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import MonthCalendar, { dateKey } from "./MonthCalendar";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { makeT } from "@/i18n/t";
 import { student } from "@/i18n/dictionaries/student";
@@ -20,61 +19,43 @@ type Teacher = {
   ratingCount: number;
 };
 
-export default function BookingCard({ teacher, slots }: { teacher: Teacher; slots: string[] }) {
+export type TeacherLiveStatus = "available" | "busy" | "outsideHours";
+
+export default function BookingCard({ teacher, status }: { teacher: Teacher; status: TeacherLiveStatus }) {
   const router = useRouter();
   const { locale } = useLocale();
   const t = makeT(student, locale);
   const { showToast } = useToast();
-  const [open, setOpen] = useState(false);
   const [surahFocus, setSurahFocus] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const slotsByDate = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const s of slots) {
-      const key = dateKey(new Date(s));
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(s);
-    }
-    return map;
-  }, [slots]);
-
-  const availableDateKeys = useMemo(() => new Set(slotsByDate.keys()), [slotsByDate]);
-  const firstAvailableDate = slots.length > 0 ? dateKey(new Date(slots[0])) : null;
-
-  const [selectedDate, setSelectedDate] = useState<string | null>(firstAvailableDate);
-  const [selected, setSelected] = useState<string>(slots[0] || "");
-
-  const timesForSelectedDate = selectedDate ? slotsByDate.get(selectedDate) || [] : [];
-
-  function handleSelectDate(key: string) {
-    setSelectedDate(key);
-    const times = slotsByDate.get(key) || [];
-    setSelected(times[0] || "");
-  }
-
-  async function handleBook() {
-    if (!selected) return;
+  async function handleEnterNow() {
     setLoading(true);
     setError("");
-    const res = await fetch("/api/sessions/book", {
+    const res = await fetch("/api/sessions/start", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ teacherId: teacher.id, startAt: selected, surahFocus }),
+      body: JSON.stringify({ teacherId: teacher.id, surahFocus }),
     });
     const data = await res.json();
     if (!res.ok) {
-      const message = data.error || t("bookingFailedDefault");
+      const message = data.error || t("enterFailedDefault");
       setError(message);
       showToast(message, "error");
       setLoading(false);
+      router.refresh();
       return;
     }
-    showToast(t("bookingSuccessToast"), "success");
-    router.push("/student/dashboard");
-    router.refresh();
+    router.push(`/session/${data.sessionId}`);
   }
+
+  const badge =
+    status === "available"
+      ? { label: t("availableNowLabel"), cls: "bg-green-50 text-green-700 border-green-200" }
+      : status === "busy"
+      ? { label: t("busyNowLabel"), cls: "bg-amber-50 text-amber-700 border-amber-200" }
+      : { label: t("outsideHoursLabel"), cls: "bg-gray-100 text-muted border-gray-200" };
 
   return (
     <div className="hover-lift bg-white rounded-2xl border border-gray-100 p-6">
@@ -93,87 +74,35 @@ export default function BookingCard({ teacher, slots }: { teacher: Teacher; slot
             </div>
           </div>
         </div>
-        <button
-          onClick={() => setOpen((v) => !v)}
-          className="bg-dawn text-white hover:bg-[#b8861a] font-bold px-5 py-2.5 rounded-xl text-sm hover:-translate-y-0.5 transition-all"
-        >
-          {open ? t("close") : t("viewSlotsAndBook")}
-        </button>
+        <span className={`text-xs font-bold px-3 py-1.5 rounded-xl border ${badge.cls}`}>{badge.label}</span>
       </div>
 
-      {open && (
+      {status === "available" && (
         <div className="mt-5 border-t pt-5 animate-fade-up">
-          {slots.length === 0 ? (
-            <p className="text-sm text-muted">{t("noSlotsAvailable")}</p>
-          ) : (
-            <div className="grid sm:grid-cols-2 gap-5">
-              <div>
-                <label className="block text-sm font-bold text-night mb-2">{t("chooseDay")}</label>
-                <MonthCalendar
-                  availableDateKeys={availableDateKeys}
-                  selectedDateKey={selectedDate}
-                  onSelect={handleSelectDate}
-                />
-              </div>
+          <label className="block text-sm font-bold text-night mb-2">{t("focusQuestion")}</label>
+          <input
+            value={surahFocus}
+            onChange={(e) => setSurahFocus(e.target.value)}
+            placeholder={t("focusPlaceholder")}
+            className="w-full rounded-xl border-2 border-gray-200 px-4 py-2.5 text-sm mb-4 focus:border-dawn focus:outline-none"
+          />
 
-              <div>
-                <label className="block text-sm font-bold text-night mb-2">{t("chooseTime")}</label>
-                {timesForSelectedDate.length === 0 ? (
-                  <p className="text-sm text-muted">{t("chooseDateFirst")}</p>
-                ) : (
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    {timesForSelectedDate.map((s) => {
-                      const d = new Date(s);
-                      const label = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-US", {
-                        hour: "numeric",
-                        minute: "2-digit",
-                      }).format(d);
-                      return (
-                        <button
-                          key={s}
-                          onClick={() => setSelected(s)}
-                          className={`text-xs font-bold px-3 py-2 rounded-xl border-2 transition ${
-                            selected === s
-                              ? "border-dawn bg-amber-50 text-dawn"
-                              : "border-gray-200 text-muted hover:border-gray-300"
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+          {error && <p className="text-sm text-red-600 font-semibold mb-3">{error}</p>}
 
-                <label className="block text-sm font-bold text-night mb-2">
-                  {t("focusQuestion")}
-                </label>
-                <input
-                  value={surahFocus}
-                  onChange={(e) => setSurahFocus(e.target.value)}
-                  placeholder={t("focusPlaceholder")}
-                  className="w-full rounded-xl border-2 border-gray-200 px-4 py-2.5 text-sm mb-4 focus:border-dawn focus:outline-none"
-                />
-
-                {error && <p className="text-sm text-red-600 font-semibold mb-3">{error}</p>}
-
-                <button
-                  onClick={handleBook}
-                  disabled={loading || !selected}
-                  className="w-full sm:w-auto bg-night text-white font-bold px-6 py-3 rounded-xl text-sm hover:-translate-y-0.5 transition disabled:opacity-50"
-                >
-                  {loading ? (
-                    <span className="inline-flex items-center gap-2">
-                      {t("bookingInProgress")}
-                      <LoadingDots />
-                    </span>
-                  ) : (
-                    t("confirmBooking")
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
+          <button
+            onClick={handleEnterNow}
+            disabled={loading}
+            className="w-full sm:w-auto bg-night text-white font-bold px-6 py-3 rounded-xl text-sm hover:-translate-y-0.5 transition disabled:opacity-50"
+          >
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                {t("enteringInProgress")}
+                <LoadingDots />
+              </span>
+            ) : (
+              t("enterNowButton")
+            )}
+          </button>
         </div>
       )}
     </div>

@@ -2,7 +2,7 @@ export const nav = {
   ar: {
     brand: "منصة الفجر",
     studentDashboard: "لوحتي",
-    studentBook: "احجز حصة",
+    studentBook: "ادخل على معلم",
     teacherDashboard: "لوحتي",
     teacherAvailability: "أوقات تواجدي",
     adminOverview: "نظرة عامة",
@@ -21,7 +21,7 @@ export const nav = {
   en: {
     brand: "Al-Fajr Platform",
     studentDashboard: "Dashboard",
-    studentBook: "Book a Session",
+    studentBook: "Find a Teacher",
     teacherDashboard: "Dashboard",
     teacherAvailability: "My Availability",
     adminOverview: "Overview",

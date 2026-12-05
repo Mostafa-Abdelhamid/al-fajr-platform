@@ -1,9 +1,12 @@
 import { prisma } from "@/lib/prisma";
-import { generateAvailableSlots } from "@/lib/slots";
+import { isWithinAvailability, isTeacherFreeNow } from "@/lib/teacherAvailability";
 import TeacherList from "@/components/TeacherList";
+import type { TeacherLiveStatus } from "@/components/BookingCard";
 import { getLocale } from "@/i18n/getLocale";
 import { makeT } from "@/i18n/t";
 import { student } from "@/i18n/dictionaries/student";
+
+const STATUS_PRIORITY: Record<TeacherLiveStatus, number> = { available: 0, busy: 1, outsideHours: 2 };
 
 export default async function BookPage() {
   const locale = await getLocale();
@@ -13,30 +16,33 @@ export default async function BookPage() {
     include: { user: true, availability: true },
   });
 
-  const teacherIds = teachers.map((t) => t.userId);
-  const bookedSessions = await prisma.session.findMany({
-    where: { teacherId: { in: teacherIds }, status: "SCHEDULED" },
-    select: { teacherId: true, startAt: true },
-  });
+  const now = new Date();
+  const teacherData = await Promise.all(
+    teachers.map(async (profile) => {
+      let status: TeacherLiveStatus;
+      if (!isWithinAvailability(profile.availability, now)) {
+        status = "outsideHours";
+      } else if (!(await isTeacherFreeNow(profile, now))) {
+        status = "busy";
+      } else {
+        status = "available";
+      }
 
-  const teacherData = teachers.map((t) => {
-    const booked = bookedSessions
-      .filter((b) => b.teacherId === t.userId)
-      .map((b) => b.startAt);
-    const slots = generateAvailableSlots(t.availability, booked).map((d) => d.toISOString());
+      return {
+        id: profile.userId,
+        name: profile.user.name,
+        avatarEmoji: profile.user.avatarEmoji,
+        qiraat: profile.qiraat,
+        bio: profile.bio,
+        yearsExperience: profile.yearsExperience,
+        rating: profile.rating,
+        ratingCount: profile.ratingCount,
+        status,
+      };
+    })
+  );
 
-    return {
-      id: t.userId,
-      name: t.user.name,
-      avatarEmoji: t.user.avatarEmoji,
-      qiraat: t.qiraat,
-      bio: t.bio,
-      yearsExperience: t.yearsExperience,
-      rating: t.rating,
-      ratingCount: t.ratingCount,
-      slots,
-    };
-  });
+  teacherData.sort((a, b) => STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status]);
 
   return (
     <div className="space-y-8">

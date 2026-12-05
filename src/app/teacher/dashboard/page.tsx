@@ -9,6 +9,7 @@ import AnimatedNumber from "@/components/AnimatedNumber";
 import TeacherSessionsList from "@/components/TeacherSessionsList";
 import TeacherStudentsList from "@/components/TeacherStudentsList";
 import TeacherCertificatesList from "@/components/TeacherCertificatesList";
+import ActiveSessionBanner from "@/components/ActiveSessionBanner";
 
 export default async function TeacherDashboard() {
   const user = await getCurrentUser();
@@ -59,6 +60,8 @@ export default async function TeacherDashboard() {
           <p className="text-gray-300 mt-1 text-sm">{t("dashboardSubtitle")}</p>
         </div>
       </div>
+
+      <ActiveSessionBanner initialSessionId={profile?.currentSessionId ?? null} />
 
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
         <StatCard label={t("statUpcoming")} value={upcoming.length} delay={1} />

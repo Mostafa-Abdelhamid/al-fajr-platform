@@ -43,6 +43,14 @@ model TeacherProfile {
   isVerified Boolean  @default(false)
   points     Int      @default(0)
 
+  // Plain string, not a relation (same precedent as Certificate.issuedByTeacherId) —
+  // points at the Session this teacher is currently live with, if any. Claimed via
+  // an atomic conditional update in /api/sessions/start, cleared on completion.
+  // Null means "no active drop-in session right now" — does NOT by itself mean
+  // free, since a due legacy booking can still occupy the teacher (see
+  // isTeacherFreeNow in src/lib/teacherAvailability.ts).
+  currentSessionId String?
+
   availability Availability[]
 }
 

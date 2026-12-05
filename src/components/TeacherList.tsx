@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import BookingCard from "./BookingCard";
+import BookingCard, { type TeacherLiveStatus } from "./BookingCard";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { makeT } from "@/i18n/t";
 import { student } from "@/i18n/dictionaries/student";
@@ -17,7 +17,7 @@ type Teacher = {
   yearsExperience: number;
   rating: number;
   ratingCount: number;
-  slots: string[];
+  status: TeacherLiveStatus;
 };
 
 export default function TeacherList({ teachers }: { teachers: Teacher[] }) {
@@ -69,7 +69,7 @@ export default function TeacherList({ teachers }: { teachers: Teacher[] }) {
               rating: t.rating,
               ratingCount: t.ratingCount,
             }}
-            slots={t.slots}
+            status={t.status}
           />
         ))
       )}

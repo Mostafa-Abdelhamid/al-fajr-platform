@@ -35,6 +35,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     },
   });
 
+  // Free the teacher up for the next drop-in, but only clear it if it still
+  // points at this exact session — defensive against any odd ordering.
+  await prisma.teacherProfile.updateMany({
+    where: { userId: user.id, currentSessionId: id },
+    data: { currentSessionId: null },
+  });
+
   const reward = await rewardStudentForCompletedSession(session.studentId);
   await awardTeacherBaseSessionPoints(session.teacherId);
 
